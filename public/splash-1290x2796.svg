@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1290" height="2796" viewBox="0 0 1290 2796">
+  <rect width="1290" height="2796" fill="#0b0b0a"/>
+  <circle cx="645" cy="1280" r="220" fill="#d8ad4c"/>
+  <circle cx="645" cy="1280" r="198" fill="none" stroke="#f0d48a" stroke-width="10"/>
+  <text x="645" y="1365" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="310" font-weight="800" fill="#17130a">B</text>
+  <text x="645" y="1600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="84" font-weight="700" letter-spacing="22" fill="#f8f6f0">B-ADS</text>
+  <text x="645" y="1680" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="36" letter-spacing="4" fill="#a4a198">CAMEROON</text>
+</svg>

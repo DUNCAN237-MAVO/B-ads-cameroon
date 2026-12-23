@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env.*
+!.env.example
+backend-springboot/target/
+backend-laravel/.env
+backend-laravel/.env.*
+!backend-laravel/.env.example
+backend-laravel/vendor/
+backend-laravel/storage/*.key
+backend-laravel/bootstrap/cache/*.php
+backend-laravel/database/*.sqlite
+*.log
