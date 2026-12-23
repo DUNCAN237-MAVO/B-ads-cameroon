@@ -21,7 +21,7 @@ export default function TemplatesPage() {
             </div>
             <div className="p-5">
               <p className="text-sm leading-6 text-[#a4a198]">{template.description}</p>
-              <Link className="outline-button mt-5 w-full text-sm" href={`/studio?template=${template.id}`}>Use this template <span aria-hidden="true">→</span></Link>
+              <Link className="outline-button mt-5 w-full text-sm" href={`/editor?template=${template.id}`}>Use this template <span aria-hidden="true">→</span></Link>
             </div>
           </article>
         ))}

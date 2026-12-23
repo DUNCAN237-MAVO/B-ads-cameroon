@@ -1,6 +1,7 @@
 "use client";
 
 import AdCard from "@/components/AdCard";
+import FeedPost from "@/components/FeedPost";
 import { apiGetAds } from "@/lib/api";
 import { mockAds, type Ad } from "@/lib/mockAds";
 import { useEffect, useState } from "react";
@@ -92,46 +93,17 @@ export default function FeedPage() {
           {feedItems.map((item) => {
             if (item.type === "ad") return <AdCard key={item.id} ad={item.ad} showBoost />;
             if (item.id === "community-start") {
-              return (
-                <article key={item.id} className="glass-card rounded-2xl p-5 sm:p-6">
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.08] font-semibold text-[#f0d48a]">B</div>
-                    <div>
-                      <p className="font-semibold">B-ADS Cameroon Community</p>
-                      <p className="text-xs text-[#a4a198]">Community post · Today</p>
-                    </div>
-                  </div>
-                  <p className="mt-4 text-sm leading-6 text-[#d6d3cb]">
-                    Welcome to the local business community. Find neighbourhood favourites and meet the people behind them.
-                  </p>
-                  <div className="mt-4 flex items-center gap-2 border-t border-white/[0.08] pt-3 text-xs text-[#a4a198]">
-                    <span className="text-[#d8ad4c]">●</span> Community · Cameroon
-                  </div>
-                </article>
-              );
+              return <FeedPost key={item.id} post={{
+                id: item.id,
+                city: "All Cameroon",
+                name: "B-ADS Cameroon Community",
+                message: "Welcome to the local business community. Find neighbourhood favourites and meet the people behind them.",
+                time: "Today",
+              }} />;
             }
             const post = "post" in item ? item.post : undefined;
             if (!post) return null;
-            return (
-              <article key={post.id} className="glass-card rounded-2xl p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.05] font-semibold text-[#f0d48a]">
-                      {post.name.slice(0, 1)}
-                    </div>
-                    <div>
-                      <p className="font-semibold">{post.name}</p>
-                      <p className="text-xs text-[#a4a198]">{post.time} · {post.city}, Cameroon</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#a4a198]">Community</span>
-                </div>
-                <p className="mt-4 text-sm leading-6 text-[#d6d3cb]">{post.message}</p>
-                <button type="button" className="mt-4 border-t border-white/[0.08] pt-3 text-sm text-[#bdbab1] hover:text-[#f0d48a]">
-                  ♡ Like
-                </button>
-              </article>
-            );
+            return <FeedPost key={post.id} post={post} />;
           })}
         </div>
         {filteredAds.length === 0 && filteredPosts.length === 0 && city !== "All" && (

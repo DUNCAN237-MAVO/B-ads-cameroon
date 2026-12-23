@@ -555,6 +555,7 @@ export default function StudioPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/templates" className="outline-button min-h-10 px-4 text-sm">Browse templates</Link>
+          <Link href="/editor" className="purple-button min-h-10 px-4 text-sm">Open full editor</Link>
           <button type="button" className="purple-button min-h-10 px-4 text-sm" onClick={() => entitlements.aiGeneratorUnlocked ? setShowGenerator(true) : setShowUpgrade(true)}>✦ Generate scripts</button>
         </div>
       </div>

@@ -40,35 +40,23 @@ npm run dev
 
 The local API base defaults to `http://localhost:8080/api`. Override it by setting `NEXT_PUBLIC_API_BASE_URL`. In production, set this to the public API origin plus `/api`, for example `https://b-ads-api.example.com/api`.
 
-## Deploy two Vercel projects
+## Deploy frontend to Vercel and API to Render
 
-The Vercel connector currently shows a Hobby team with no Git-linked projects. No deployment has been created and no live URLs exist yet. Vercel's Container Services feature supports Dockerfile-backed services using `vercel.json`; availability and usage limits must be confirmed for the account before deploying the Spring Boot container. The API project configuration is in `backend-springboot/vercel.json`.
+The frontend is intended for Vercel. The Spring Boot API is intended for Render at `https://bads-api.onrender.com`; the production frontend API fallback uses `https://bads-api.onrender.com/api`. Verify that the Render service is deployed and reachable before enabling production traffic. No deployment is performed by these local instructions.
 
-Vercel does not provide the PostgreSQL or Redis services used by this backend. Provision managed PostgreSQL and Redis separately, and use their credentials as private variables in the API Vercel project. Do not put database, Redis, JWT, or MTN credentials in frontend variables.
+### 1. Configure the Spring Boot service on Render
 
-### 1. Put the source in GitHub
-
-Create a GitHub repository, push this project, and ensure `.env.local`, `.env`, `backend-springboot/.env`, and all credential files are excluded. If any real credentials were previously pasted into source or committed, rotate them before deploying.
-
-### 2. Create the frontend Vercel project
-
-1. Import the GitHub repository as a Vercel project, using the repository root as the project root and the Next.js framework.
-2. Set `NEXT_PUBLIC_API_BASE_URL` to the final API URL ending in `/api`. This variable is public by design and must contain no secrets.
-3. Deploy the frontend. The PWA is served over HTTPS on its Vercel domain.
-
-### 3. Create the Spring Boot Vercel project
-
-1. Create a separate Vercel project connected to the same GitHub repository, with the project root set to `backend-springboot`.
-2. Select the Container framework/runtime if the Vercel project setup requires it. This project uses `backend-springboot/Dockerfile` and `backend-springboot/vercel.json`.
-3. Add these variables to the API project's Production environment:
+1. Connect the GitHub repository to a Render Web Service and set its root directory to `backend-springboot`.
+2. Use the included Dockerfile, and attach managed PostgreSQL and Redis services.
+3. Configure the service's private environment variables using the actual Render database and Redis connection values:
 
    ```text
-   SPRING_DATASOURCE_URL=jdbc:postgresql://<managed-postgres-host>:5432/<database>?sslmode=require
+   SPRING_DATASOURCE_URL=jdbc:postgresql://<render-postgres-host>:5432/<database>?sslmode=require
    SPRING_DATASOURCE_USERNAME=<database-user>
    SPRING_DATASOURCE_PASSWORD=<private-database-password>
-   REDIS_URL=rediss://<user>:<private-password>@<managed-redis-host>:<port>
+   REDIS_URL=rediss://<user>:<private-password>@<render-redis-host>:<port>
    JWT_SECRET=<unique-random-secret-at-least-32-bytes>
-   CORS_ALLOWED_ORIGINS=https://<frontend-project>.vercel.app
+   CORS_ALLOWED_ORIGINS=https://b-ads-cameroon.vercel.app,https://b-ads-cameroon-mavo237.vercel.app
    MOMO_ENVIRONMENT=sandbox
    MOMO_BASE_URL=https://sandbox.momodeveloper.mtn.com
    MOMO_SUBSCRIPTION_KEY=<MTN-sandbox-subscription-key>
@@ -78,11 +66,28 @@ Create a GitHub repository, push this project, and ensure `.env.local`, `.env`, 
    JPA_DDL_AUTO=update
    ```
 
-   Replace the placeholders with values from the managed database/Redis provider and MTN's sandbox developer portal. Keep these values in Vercel's private backend variables only. Never copy secrets from another project into B-ADS or commit them.
-4. Deploy the API project. Confirm `https://<api-project>.vercel.app/health` returns `{"status":"ok",...}`.
-5. Set the frontend's `NEXT_PUBLIC_API_BASE_URL` to `https://<api-project>.vercel.app/api`, redeploy the frontend, then confirm `https://<api-project>.vercel.app/api/ads` responds.
+4. Deploy the service and verify its health endpoint and `/api/ads`. Confirm Render's service URL is `https://bads-api.onrender.com` before using the configured frontend fallback.
 
-The API project configuration is intended for Vercel Container Services, not a Java Vercel Function. If Container Services are unavailable on the account/plan, the Spring API cannot be deployed on that plan; enable a compatible Vercel offering before attempting the deployment. This repository does not create Vercel projects or managed PostgreSQL/Redis resources automatically.
+### 2. Deploy the Next.js frontend to Vercel
+
+1. Import the repository root as a Next.js project.
+2. Set `NEXT_PUBLIC_API_BASE_URL=https://bads-api.onrender.com/api` in the Vercel project. This is a public API URL, not a secret.
+3. Deploy and verify the frontend can load the feed and make authenticated requests to the Render API. The Render CORS allowlist must include the final Vercel domain.
+
+Keep PostgreSQL, Redis, JWT, and MTN sandbox credentials only in Render's private service environment. Do not put them in Vercel frontend variables, `.env.local`, or source control. Configure GitHub/Render automatic deploys only after the backend health and sandbox checks pass.
+
+### 3. CI/CD
+
+`.github/workflows/ci-cd.yml` runs frontend lint, TypeScript, Next.js build and Spring Boot verification. After those checks pass on `main`, it deploys the frontend to Vercel and triggers the Render API deploy hook. Configure these GitHub Actions secrets:
+
+```text
+VERCEL_TOKEN
+VERCEL_ORG_ID
+VERCEL_FRONTEND_PROJECT_ID
+RENDER_DEPLOY_HOOK
+```
+
+Create `RENDER_DEPLOY_HOOK` in the Render service's Deploy Hook settings. The workflow does not transfer application secrets; configure database, Redis, JWT and MTN sandbox values directly in Render. Set `CORS_ALLOWED_ORIGINS` there to the actual Vercel production URL.
 
 New accounts can register only as Advertiser or Viewer. Grant the Admin role to a trusted account through a controlled database operation; there is intentionally no public admin signup or role-escalation API.
 
@@ -111,7 +116,7 @@ The Vercel project IDs must correspond to the repository-root Next.js project an
 
 ## Optional Laravel CMS backup
 
-`backend-laravel` is a backup CMS/API and is not the primary frontend API. Its database configuration is PostgreSQL-only. It is not required for the Vercel frontend/API deployment above.
+`backend-laravel` is a backup CMS/API and is not the primary frontend API. Its database configuration is PostgreSQL-only. It is not required for the Vercel/Render frontend/API deployment above.
 
 ## Docker and Kubernetes
 
@@ -119,4 +124,4 @@ The root `Dockerfile` builds the Next.js app. `backend-springboot/Dockerfile` bu
 
 ## Current validation limitations
 
-The current machine does not have Java/Maven or Docker installed, and this workspace has no GitHub remote. CI is configured to run the Maven and Docker-capable deployment steps after the repository is pushed, but those deployment steps and actual MTN sandbox transactions have not been executed here. The app has not been deployed; do not treat example domains or values in this guide as live services.
+The current machine does not have Java/Maven or Docker installed, and this workspace has no GitHub remote. Frontend deployment, Render service configuration, and actual MTN sandbox transactions have not been executed here. Treat the Render URL and example values in this guide as configuration targets until they have been independently verified.

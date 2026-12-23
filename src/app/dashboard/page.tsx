@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [adminMetrics, setAdminMetrics] = useState<AdminMetrics | null>(null);
   const [plan, setPlan] = useState<Entitlements["plan"]>("FREE");
   const [loadError, setLoadError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
   useEffect(() => {
     const stored = readStoredAds().filter((ad) => !ad.isDemo);
     setAds(stored);
@@ -66,7 +67,8 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <InstallAppButton className="gold-button min-h-10 px-4 text-sm" />
-          <Link href="/studio" className="purple-button min-h-10 px-4 text-sm">Create New Ad</Link>
+          <Link href="/editor" className="purple-button min-h-10 px-4 text-sm">Create New Ad</Link>
+          <Link href="/pricing" className="outline-button min-h-10 px-4 text-sm">Upgrade Plan</Link>
         </div>
       </div>
 
@@ -95,6 +97,7 @@ export default function DashboardPage() {
           </div>
       </div>
       {loadError && <p role="alert" className="mb-4 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{loadError}</p>}
+      {actionNotice && <p role="status" className="mb-4 rounded-xl border border-[#d8ad4c]/25 bg-[#d8ad4c]/[0.06] p-3 text-sm text-[#f0d48a]">{actionNotice}</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ads.map((ad) => {
           const remaining = Math.max(0, ad.budget - ad.spent);
@@ -118,6 +121,11 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10" aria-label={`${Math.round(progress)}% of budget spent`}>
                   <div className="h-full rounded-full bg-[#d8ad4c]" style={{ width: `${progress}%` }} />
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3">
+                  <button type="button" className="outline-button min-h-9 px-3 text-xs" onClick={() => setActionNotice(`Edit for “${ad.shopName}” is coming soon.`)}>Edit Ad · Coming Soon</button>
+                  <button type="button" className="outline-button min-h-9 px-3 text-xs" onClick={() => setActionNotice(`${ad.shopName}: ${ad.views.toLocaleString("en-US")} views, ${ad.clicks.toLocaleString("en-US")} clicks, ${ad.whatsappClicks.toLocaleString("en-US")} WhatsApp clicks.`)}>View Stats</button>
+                  <button type="button" className="outline-button min-h-9 px-3 text-xs text-[#bdbab1]" onClick={() => setActionNotice(`Delete for “${ad.shopName}” is coming soon. This ad has not been changed.`)}>Delete Ad · Coming Soon</button>
                 </div>
               </div>
             </div>

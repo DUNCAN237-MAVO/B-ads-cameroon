@@ -10,10 +10,12 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    setNotice("");
     setSubmitting(true);
     const formData = new FormData(event.currentTarget);
     try {
@@ -75,12 +77,16 @@ export default function LoginPage() {
           <button type="submit" className="gold-button w-full" disabled={submitting}>
             {submitting ? "Please wait…" : mode === "login" ? "Login" : "Create account"}
           </button>
-          <p className="text-center text-xs leading-5 text-[#87847b]">Authentication is handled by the B-ADS Spring Boot API. Admin accounts must be provisioned by an administrator.</p>
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <p className="leading-5 text-[#87847b]">Authentication is handled by the B-ADS Spring Boot API. Admin accounts must be provisioned by an administrator.</p>
+            {mode === "login" && <button type="button" className="shrink-0 text-[#f0d48a] hover:underline" onClick={() => setNotice("Password recovery is coming soon. Contact B-ADS support to regain access.")}>Forgot password?</button>}
+          </div>
+          {notice && <p role="status" className="rounded-xl border border-[#d8ad4c]/25 bg-[#d8ad4c]/[0.06] p-3 text-sm text-[#f0d48a]">{notice}</p>}
         </form>
         <button
           type="button"
           className="mt-6 w-full text-center text-sm text-[#f0d48a] hover:underline"
-          onClick={() => { setError(""); setMode((current) => current === "login" ? "register" : "login"); }}
+          onClick={() => { setError(""); setNotice(""); setMode((current) => current === "login" ? "register" : "login"); }}
         >
           {mode === "login" ? "New to B-ADS? Create an account" : "Already registered? Login"}
         </button>

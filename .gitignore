@@ -14,3 +14,4 @@ backend-laravel/storage/*.key
 backend-laravel/bootstrap/cache/*.php
 backend-laravel/database/*.sqlite
 *.log
+.vercel

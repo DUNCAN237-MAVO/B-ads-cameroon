@@ -1,23 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import InstallAppButton from "@/components/InstallAppButton";
 
 const links = [
   { href: "/feed", label: "Feed" },
   { href: "/create-ad", label: "Create Ad" },
   { href: "/studio", label: "Studio" },
+  { href: "/editor", label: "Editor" },
   { href: "/templates", label: "Templates" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/settings", label: "Settings" },
   { href: "/pricing", label: "Pricing" },
   { href: "/login", label: "Login" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    setLoggedIn(Boolean(window.localStorage.getItem("bads_access_token")));
+  }, []);
+
+  const logout = () => {
+    try {
+      window.localStorage.removeItem("bads_access_token");
+      window.localStorage.removeItem("bads_user");
+      setLoggedIn(false);
+      setMenuOpen(false);
+      setAuthNotice("Signed out.");
+      router.push("/login");
+    } catch (error) {
+      console.error("Could not clear the local B-ADS login session.", error);
+      setAuthNotice("Could not sign out in this browser. Check storage permissions and try again.");
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#0b0b0a]/85 backdrop-blur-xl">
@@ -30,7 +53,7 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-0.5 lg:flex">
-          {links.map(({ href, label }) => (
+          {links.filter(({ href }) => href !== "/login" || !loggedIn).map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -41,6 +64,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
+          {loggedIn && <button type="button" onClick={logout} className="rounded-full px-3 py-2 text-sm text-[#c2c0b9] transition-colors hover:text-white">Logout</button>}
           <InstallAppButton className="outline-button ml-2 min-h-10 px-3 text-xs" />
           <Link href="/create-ad" className="gold-button ml-1 min-h-10 px-3 text-xs">Start advertising</Link>
         </div>
@@ -59,7 +83,7 @@ export default function Navbar() {
       {menuOpen && (
         <div className="border-t border-white/10 bg-[#0b0b0a] px-5 py-3 lg:hidden">
           <div className="page-shell flex flex-col">
-            {links.map(({ href, label }) => (
+            {links.filter(({ href }) => href !== "/login" || !loggedIn).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
@@ -71,10 +95,12 @@ export default function Navbar() {
                 {label}
               </Link>
             ))}
+            {loggedIn && <button type="button" onClick={logout} className="border-b border-white/[0.07] py-3 text-left text-sm text-[#e7e5df]">Logout</button>}
             <InstallAppButton className="outline-button mt-3 w-full text-sm" />
           </div>
         </div>
       )}
+      {authNotice && <p role="status" className="page-shell py-1 text-xs text-[#d9c2ff]">{authNotice}</p>}
     </header>
   );
 }

@@ -14,6 +14,7 @@ import type { Ad } from "@/lib/mockAds";
 import { useEffect, useState, type FormEvent } from "react";
 
 const WORKFLOW_STORAGE_KEY = "bads_create_ad_workflow";
+const EDITOR_DRAFT_KEY = "bads_editor_ad_draft";
 
 type CreateWorkflow = {
   adId: string;
@@ -110,18 +111,55 @@ export default function CreateAdPage() {
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [checkingPayment, setCheckingPayment] = useState(false);
   const [momoNumber, setMomoNumber] = useState("");
+  const [editorNotice, setEditorNotice] = useState("");
 
   useEffect(() => {
     const workflow = readWorkflow();
-    if (!workflow) return;
-    const savedAd = readStoredAds().find((item) => item.id === workflow.adId);
-    if (!savedAd) return;
-    setAd(savedAd);
-    setRemoteAd(savedAd);
-    setCampaign(workflow.campaign);
-    setIdempotencyKey(workflow.idempotencyKey);
-    setPayment(workflow.payment);
-    setSuccess(workflow.payment !== null);
+    if (workflow) {
+      const savedAd = readStoredAds().find((item) => item.id === workflow.adId);
+      if (!savedAd) return;
+      setAd(savedAd);
+      setRemoteAd(savedAd);
+      setCampaign(workflow.campaign);
+      setIdempotencyKey(workflow.idempotencyKey);
+      setPayment(workflow.payment);
+      setSuccess(workflow.payment !== null);
+      return;
+    }
+
+    try {
+      const storedDraft = window.localStorage.getItem(EDITOR_DRAFT_KEY);
+      if (!storedDraft) return;
+      const value: unknown = JSON.parse(storedDraft);
+      if (!isRecord(value) || typeof value.shopName !== "string") {
+        throw new Error("The editor handoff is not a valid ad draft.");
+      }
+      const shopName = value.shopName;
+      const city = ["Buea", "Douala", "Yaounde", "All Cameroon"].includes(String(value.city))
+        ? String(value.city)
+        : "Buea";
+      const target = ["All", "Men", "Women"].includes(String(value.target))
+        ? String(value.target)
+        : "All";
+      const budget = [5000, 10000, 20000].includes(Number(value.budget))
+        ? Number(value.budget)
+        : 5000;
+      setAd((current) => ({
+        ...current,
+        shopName,
+        headline: typeof value.headline === "string" ? value.headline : current.headline,
+        description: typeof value.description === "string" ? value.description : current.description,
+        image: typeof value.image === "string" ? value.image : current.image,
+        city,
+        target,
+        budget,
+      }));
+      setEditorNotice("Editor details loaded. Add a public media URL and complete the campaign form.");
+      window.localStorage.removeItem(EDITOR_DRAFT_KEY);
+    } catch (draftError) {
+      console.error("Could not load the editor ad draft.", draftError);
+      setError(draftError instanceof Error ? draftError.message : "Could not load the editor ad draft.");
+    }
   }, []);
 
   const update = (key: keyof Ad, value: string | number) => {
@@ -267,6 +305,7 @@ export default function CreateAdPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d8ad4c]">Campaign setup</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Create your ad</h1>
         <p className="mt-2 text-sm text-[#a4a198]">Build a local campaign for customers across Cameroon.</p>
+        {editorNotice && <p role="status" className="mt-3 rounded-xl border border-[#d8ad4c]/25 bg-[#d8ad4c]/[0.06] p-3 text-sm text-[#f0d48a]">{editorNotice}</p>}
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_0.85fr]">

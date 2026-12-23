@@ -1,4 +1,4 @@
-name: B-ADS CI and Vercel deploy
+name: B-ADS CI and Vercel/Render deploy
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run build
         env:
-          NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid/api
+          NEXT_PUBLIC_API_BASE_URL: https://bads-api.onrender.com/api
 
   springboot:
     runs-on: ubuntu-latest
@@ -66,26 +66,10 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [frontend, springboot]
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend-springboot
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Trigger Render API deployment
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || { echo "::error::Set the RENDER_DEPLOY_HOOK GitHub secret."; exit 1; }
+          curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
-      - run: npx vercel@latest build --prod --token="$VERCEL_TOKEN"
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
-      - run: npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}

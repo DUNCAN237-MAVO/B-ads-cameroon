@@ -154,7 +154,7 @@ export default function HomePage() {
             One simple platform to put your business in front of local customers, start real conversations, and grow.
           </p>
           <div className="hero-copy mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/studio" className="purple-button">
+            <Link href="/editor" className="purple-button">
               Create a video ad <span aria-hidden="true">→</span>
             </Link>
             <Link href="/create-ad" className="gold-button">
@@ -218,7 +218,7 @@ export default function HomePage() {
             <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">Make scroll-stopping ads for your business.</h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#a4a198]">Choose a Cameroon-ready template, add your photos and offer, then export a social-ready video. Your free export includes a B-ADS watermark.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/studio" className="purple-button">Open the studio</Link>
+              <Link href="/editor" className="purple-button">Open the editor</Link>
               <Link href="/templates" className="outline-button">Browse 12 templates</Link>
               <Link href="/pricing" className="outline-button">See plans</Link>
             </div>
