@@ -149,13 +149,27 @@ function parseAd(value: unknown): Ad {
 }
 
 async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(`${apiBaseUrl()}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
+  const headers = new Headers(init?.headers);
+  if (init?.body !== undefined && init.body !== null && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const method = (init?.method ?? "GET").toUpperCase();
+  const canRetry = method === "GET" || method === "HEAD";
+  let response: Response;
+
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers });
+    } catch (error) {
+      if (!canRetry || attempt > 0 || !(error instanceof TypeError)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      continue;
+    }
+    if (!canRetry || attempt > 0 || ![502, 503, 504].includes(response.status)) break;
+    await response.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  }
+
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const message = isRecord(body) && typeof body.message === "string"

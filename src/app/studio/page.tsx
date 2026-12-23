@@ -577,7 +577,7 @@ export default function StudioPage() {
                 }`}
                 style={{ backgroundImage: `radial-gradient(circle at 75% 20%, ${template.accent}99, transparent 38%), linear-gradient(150deg,#241a2c,#111115 70%)` }}
               >
-                {asset && asset.file.type.startsWith("video/") && <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" src={mediaUrl} controls playsInline style={{ filter: filters.find((item) => item.id === project.filter)?.css }} />}
+                {asset && asset.file.type.startsWith("video/") && <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" src={mediaUrl} controls playsInline preload="metadata" style={{ filter: filters.find((item) => item.id === project.filter)?.css }} />}
                 {asset && asset.file.type.startsWith("image/") && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img ref={imageRef} src={mediaUrl} alt="Ad creative preview" className="absolute inset-0 h-full w-full object-cover" style={{ filter: filters.find((item) => item.id === project.filter)?.css }} />

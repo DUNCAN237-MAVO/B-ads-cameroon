@@ -19,12 +19,26 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+    private static final List<String> REQUIRED_ORIGINS = List.of(
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://b-ads-cameroon.vercel.app"
+    );
+    private static final List<String> REQUIRED_ORIGIN_PATTERNS = List.of(
+        "https://b-ads-cameroon-*.vercel.app"
+    );
+
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
+
+    @Value("${app.cors.allowed-origin-patterns:}")
+    private String allowedOriginPatterns;
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -67,15 +81,26 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
-            .map(String::trim)
-            .filter(origin -> !origin.isEmpty())
-            .toList());
+        cors.setAllowedOrigins(Stream.concat(
+            REQUIRED_ORIGINS.stream(),
+            splitValues(allowedOrigins).stream()
+        ).distinct().toList());
+        cors.setAllowedOriginPatterns(Stream.concat(
+            REQUIRED_ORIGIN_PATTERNS.stream(),
+            splitValues(allowedOriginPatterns).stream()
+        ).distinct().toList());
         cors.setAllowedMethods(java.util.List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
         cors.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
         return source;
+    }
+
+    private List<String> splitValues(String values) {
+        return Arrays.stream(values.split(","))
+            .map(String::trim)
+            .filter(value -> !value.isEmpty())
+            .toList();
     }
 }

@@ -56,7 +56,7 @@ public class MtnMomoSandboxClient {
         if (!"sandbox".equalsIgnoreCase(environment)) {
             throw new MomoSandboxException("MTN MoMo is restricted to sandbox mode.");
         }
-        if (!baseUrl.startsWith("https://sandbox.momodeveloper.mtn.com")
+        if (!"https://sandbox.momodeveloper.mtn.com".equalsIgnoreCase(baseUrl.replaceAll("/+$", ""))
             || blank(subscriptionKey) || blank(apiUser) || blank(apiKey)) {
             throw new MomoSandboxException("MTN MoMo sandbox credentials are incomplete.");
         }

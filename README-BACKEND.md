@@ -57,6 +57,7 @@ The frontend is intended for Vercel. The Spring Boot API is intended for Render 
    REDIS_URL=rediss://<user>:<private-password>@<render-redis-host>:<port>
    JWT_SECRET=<unique-random-secret-at-least-32-bytes>
    CORS_ALLOWED_ORIGINS=https://b-ads-cameroon.vercel.app,https://b-ads-cameroon-mavo237.vercel.app
+   CORS_ALLOWED_ORIGIN_PATTERNS=https://b-ads-cameroon-*.vercel.app
    MOMO_ENVIRONMENT=sandbox
    MOMO_BASE_URL=https://sandbox.momodeveloper.mtn.com
    MOMO_SUBSCRIPTION_KEY=<MTN-sandbox-subscription-key>
@@ -66,13 +67,14 @@ The frontend is intended for Vercel. The Spring Boot API is intended for Render 
    JPA_DDL_AUTO=update
    ```
 
-4. Deploy the service and verify its health endpoint and `/api/ads`. Confirm Render's service URL is `https://bads-api.onrender.com` before using the configured frontend fallback.
+4. Deploy the service and verify its health endpoint and `/api/ads`. Confirm Render's service URL is `https://bads-api.onrender.com` before using the configured frontend fallback. CORS always includes the production origin and the project-scoped Vercel preview pattern above; it does not allow arbitrary Vercel projects.
+5. To enable sandbox payments, add the actual sandbox `MOMO_SUBSCRIPTION_KEY`, `MOMO_API_USER`, and `MOMO_API_KEY` from MTN's developer portal to Render's private environment. Never put these values in Vercel or source control. The checkout reports the exact missing environment settings if the API is not configured.
 
 ### 2. Deploy the Next.js frontend to Vercel
 
 1. Import the repository root as a Next.js project.
 2. Set `NEXT_PUBLIC_API_BASE_URL=https://bads-api.onrender.com/api` in the Vercel project. This is a public API URL, not a secret.
-3. Deploy and verify the frontend can load the feed and make authenticated requests to the Render API. The Render CORS allowlist must include the final Vercel domain.
+3. Deploy and verify the frontend can load the feed and make authenticated requests to the Render API. Verify `OPTIONS` preflights from both the production URL and a project preview URL; the backend allows the exact production origin and the `b-ads-cameroon-*.vercel.app` preview pattern.
 
 Keep PostgreSQL, Redis, JWT, and MTN sandbox credentials only in Render's private service environment. Do not put them in Vercel frontend variables, `.env.local`, or source control. Configure GitHub/Render automatic deploys only after the backend health and sandbox checks pass.
 
@@ -87,7 +89,7 @@ VERCEL_FRONTEND_PROJECT_ID
 RENDER_DEPLOY_HOOK
 ```
 
-Create `RENDER_DEPLOY_HOOK` in the Render service's Deploy Hook settings. The workflow does not transfer application secrets; configure database, Redis, JWT and MTN sandbox values directly in Render. Set `CORS_ALLOWED_ORIGINS` there to the actual Vercel production URL.
+Create `RENDER_DEPLOY_HOOK` in the Render service's Deploy Hook settings. The workflow does not transfer application secrets; configure database, Redis, JWT and MTN sandbox values directly in Render. Set `CORS_ALLOWED_ORIGINS` and `CORS_ALLOWED_ORIGIN_PATTERNS` there as shown above.
 
 New accounts can register only as Advertiser or Viewer. Grant the Admin role to a trusted account through a controlled database operation; there is intentionally no public admin signup or role-escalation API.
 

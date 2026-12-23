@@ -73,7 +73,12 @@ public class PaymentController {
             momo.assertSandboxConfigured();
         } catch (MomoSandboxException exception) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(new ApiMessage("MTN MoMo sandbox is not configured. Set its sandbox credentials on the API service."));
+                .body(new ApiMessage(
+                    "MTN MoMo sandbox payments are unavailable. On the Render API service, set "
+                        + "MOMO_ENVIRONMENT=sandbox, MOMO_BASE_URL=https://sandbox.momodeveloper.mtn.com, "
+                        + "MOMO_SUBSCRIPTION_KEY, MOMO_API_USER and MOMO_API_KEY, then redeploy. "
+                        + "No real money is charged."
+                ));
         }
 
         User user = users.findByEmail(authentication.getName()).orElseThrow();

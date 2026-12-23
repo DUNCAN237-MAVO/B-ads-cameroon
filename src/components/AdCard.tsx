@@ -2,6 +2,7 @@
 
 import type { Ad } from "@/lib/mockAds";
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import SocialActions from "@/components/SocialActions";
 
@@ -14,6 +15,18 @@ type AdCardProps = {
 export default function AdCard({ ad, compact = false, showBoost = false }: AdCardProps) {
   const [showShop, setShowShop] = useState(false);
   const mediaIsVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(ad.image);
+  const imageIsOptimizable = (() => {
+    try {
+      const url = new URL(ad.image);
+      return url.protocol === "https:" && [
+        "images.unsplash.com",
+        "images.pexels.com",
+        "res.cloudinary.com",
+      ].includes(url.hostname);
+    } catch {
+      return false;
+    }
+  })();
   const whatsappNumber = ad.whatsapp.replace(/\D/g, "");
   const hasWhatsappNumber = /^(?:237)?6[0-9]{8}$/.test(whatsappNumber);
   const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -40,11 +53,18 @@ export default function AdCard({ ad, compact = false, showBoost = false }: AdCar
       </div>
 
       {ad.image && (
-        <div className={`overflow-hidden bg-black/30 ${compact ? "aspect-[16/9]" : "aspect-[4/3] sm:aspect-[16/10]"}`}>
+        <div className={`relative overflow-hidden bg-black/30 ${compact ? "aspect-[16/9]" : "aspect-[4/3] sm:aspect-[16/10]"}`}>
           {mediaIsVideo ? (
-            <video src={ad.image} controls playsInline className="h-full w-full object-cover" />
+            <video src={ad.image} controls playsInline preload="none" className="h-full w-full object-cover" />
+          ) : imageIsOptimizable ? (
+            <Image
+              src={ad.image}
+              alt={`${ad.shopName} promotion`}
+              fill
+              sizes={compact ? "(max-width: 680px) 100vw, 360px" : "(max-width: 680px) 100vw, 680px"}
+              className="object-cover"
+            />
           ) : (
-            // External user-provided and mock media URLs are rendered without remote image configuration.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={ad.image} alt={`${ad.shopName} promotion`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
           )}

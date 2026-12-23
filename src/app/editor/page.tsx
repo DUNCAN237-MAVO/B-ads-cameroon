@@ -1074,7 +1074,7 @@ export default function EditorPage() {
 
           <div className="mt-4 flex min-h-[300px] items-center justify-center rounded-2xl bg-[#050505] p-3 sm:min-h-[440px]">
             <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#15131a]" style={{ aspectRatio: project.ratio === "9:16" ? "9 / 16" : project.ratio === "1:1" ? "1 / 1" : "16 / 9", width: project.ratio === "9:16" ? "min(100%, 300px)" : "min(100%, 620px)", maxHeight: "68vh" }}>
-              {selectedClip?.kind === "video" && <video ref={videoRef} key={selectedClip.id} src={selectedClip.url} playsInline muted className="absolute inset-0 h-full w-full" style={previewStyle} onTimeUpdate={handleVideoTime} onEnded={advanceClip} onLoadedMetadata={() => { if (videoRef.current && selectedClip) videoRef.current.currentTime = selectedClip.trimStart; }} />}
+              {selectedClip?.kind === "video" && <video ref={videoRef} key={selectedClip.id} src={selectedClip.url} playsInline muted preload="metadata" className="absolute inset-0 h-full w-full" style={previewStyle} onTimeUpdate={handleVideoTime} onEnded={advanceClip} onLoadedMetadata={() => { if (videoRef.current && selectedClip) videoRef.current.currentTime = selectedClip.trimStart; }} />}
               {selectedClip?.kind === "image" && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={selectedClip.url} alt={selectedClip.name} className="absolute inset-0 h-full w-full" style={previewStyle} />

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { gsap } from "gsap";
 import { useEffect, useRef } from "react";
 import InstallAppButton from "@/components/InstallAppButton";
 
@@ -17,10 +16,20 @@ const budgets = [
   { amount: "20,000", detail: "Go further across Cameroon" },
 ];
 
+function prefersLowResourceMode() {
+  const connection = (navigator as Navigator & {
+    connection?: { effectiveType?: string; saveData?: boolean };
+  }).connection;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    || connection?.saveData === true
+    || connection?.effectiveType === "slow-2g"
+    || connection?.effectiveType === "2g";
+}
+
 function useGoldWebGL(canvasRef: React.RefObject<HTMLCanvasElement>) {
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || prefersLowResourceMode()) return;
     const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
     if (!gl) return;
 
@@ -124,13 +133,23 @@ export default function HomePage() {
   useGoldWebGL(canvasRef);
 
   useEffect(() => {
-    const tween = gsap.fromTo(
-      ".hero-copy",
-      { y: 24, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.9, stagger: 0.12, ease: "power3.out" },
-    );
+    if (prefersLowResourceMode()) return;
+    let cancelled = false;
+    let killTween: (() => void) | undefined;
+    void import("gsap").then(({ gsap }) => {
+      if (cancelled) return;
+      const tween = gsap.fromTo(
+        ".hero-copy",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.9, stagger: 0.12, ease: "power3.out" },
+      );
+      killTween = () => tween.kill();
+    }).catch((error: unknown) => {
+      console.warn("Landing animation could not load; static content remains available.", error);
+    });
     return () => {
-      tween.kill();
+      cancelled = true;
+      killTween?.();
     };
   }, []);
 
@@ -154,7 +173,7 @@ export default function HomePage() {
             One simple platform to put your business in front of local customers, start real conversations, and grow.
           </p>
           <div className="hero-copy mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/editor" className="purple-button">
+            <Link href="/editor" prefetch={false} className="purple-button">
               Create a video ad <span aria-hidden="true">→</span>
             </Link>
             <Link href="/create-ad" className="gold-button">
@@ -218,7 +237,7 @@ export default function HomePage() {
             <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">Make scroll-stopping ads for your business.</h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#a4a198]">Choose a Cameroon-ready template, add your photos and offer, then export a social-ready video. Your free export includes a B-ADS watermark.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/editor" className="purple-button">Open the editor</Link>
+              <Link href="/editor" prefetch={false} className="purple-button">Open the editor</Link>
               <Link href="/templates" className="outline-button">Browse 12 templates</Link>
               <Link href="/pricing" className="outline-button">See plans</Link>
             </div>
