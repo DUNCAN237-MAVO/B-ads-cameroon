@@ -1,6 +1,6 @@
 # B-ADS Cameroon: local setup and deployment
 
-B-ADS is a Next.js frontend with a Java 17 / Spring Boot REST API. PostgreSQL is the primary database, Redis is used for MTN MoMo sandbox token caching, and Laravel remains an optional CMS backup. Payments are MTN MoMo sandbox only; no Orange Money or live-money endpoint is configured.
+B-ADS is a Next.js frontend with a Java 17 / Spring Boot REST API. PostgreSQL is the primary database and stores payment idempotency records. Redis is the shared cache for MTN MoMo access tokens; the API falls back to a bounded, per-instance Caffeine cache during Redis outages. Laravel remains an optional CMS backup. Payments are MTN MoMo sandbox only; no Orange Money or live-money endpoint is configured.
 
 ## Local development
 
@@ -47,14 +47,18 @@ The frontend is intended for Vercel. The Spring Boot API is intended for Render 
 ### 1. Configure the Spring Boot service on Render
 
 1. Connect the GitHub repository to a Render Web Service and set its root directory to `backend-springboot`.
-2. Use the included Dockerfile, and attach managed PostgreSQL and Redis services.
-3. Configure the service's private environment variables using the actual Render database and Redis connection values:
+2. Use the included Dockerfile and attach managed PostgreSQL and Redis services in the same Render region.
+3. Configure the service's private environment variables using the actual Render database and Redis values:
 
    ```text
    SPRING_DATASOURCE_URL=jdbc:postgresql://<render-postgres-host>:5432/<database>?sslmode=require
    SPRING_DATASOURCE_USERNAME=<database-user>
    SPRING_DATASOURCE_PASSWORD=<private-database-password>
-   REDIS_URL=rediss://<user>:<private-password>@<render-redis-host>:<port>
+   REDIS_ENABLED=true
+   REDIS_URL=<copy the Redis Internal URL from Render exactly>
+   REDIS_CONNECT_TIMEOUT=2s
+   REDIS_TIMEOUT=2s
+   SPRING_CACHE_TYPE=redis
    JWT_SECRET=<unique-random-secret-at-least-32-bytes>
    CORS_ALLOWED_ORIGINS=https://b-ads-cameroon.vercel.app,https://b-ads-cameroon-mavo237.vercel.app
    CORS_ALLOWED_ORIGIN_PATTERNS=https://b-ads-cameroon-*.vercel.app
@@ -66,6 +70,17 @@ The frontend is intended for Vercel. The Spring Boot API is intended for Render 
    MOMO_CALLBACK_URL=<optional-public-callback-url>
    JPA_DDL_AUTO=update
    ```
+
+`REDIS_URL` is the only Redis connection value needed by this service: copy the Redis service's **Internal URL** from Render exactly, including its `redis://` or `rediss://` scheme and credentials. Do not set `SPRING_DATA_REDIS_HOST`, port, or password alongside it. The default Redis connect/command timeouts are 2 seconds.
+
+If Render does not offer Redis on your plan, use the temporary fallback:
+
+```text
+REDIS_ENABLED=false
+SPRING_CACHE_TYPE=caffeine
+```
+
+The MoMo access-token cache then runs in Caffeine in each API instance. To switch back later, set `REDIS_ENABLED=true`, `SPRING_CACHE_TYPE=redis`, and `REDIS_URL` to the Render Redis Internal URL, then redeploy. Caffeine is per-instance, not a shared cache; use Redis for multi-instance deployments.
 
 4. Deploy the service and verify its health endpoint and `/api/ads`. Confirm Render's service URL is `https://bads-api.onrender.com` before using the configured frontend fallback. CORS always includes the production origin and the project-scoped Vercel preview pattern above; it does not allow arbitrary Vercel projects.
 5. To enable sandbox payments, add the actual sandbox `MOMO_SUBSCRIPTION_KEY`, `MOMO_API_USER`, and `MOMO_API_KEY` from MTN's developer portal to Render's private environment. Never put these values in Vercel or source control. The checkout reports the exact missing environment settings if the API is not configured.
@@ -126,4 +141,4 @@ The root `Dockerfile` builds the Next.js app. `backend-springboot/Dockerfile` bu
 
 ## Current validation limitations
 
-The current machine does not have Java/Maven or Docker installed, and this workspace has no GitHub remote. Frontend deployment, Render service configuration, and actual MTN sandbox transactions have not been executed here. Treat the Render URL and example values in this guide as configuration targets until they have been independently verified.
+The current machine does not have Java/Maven or Docker installed, so use the Spring Boot CI job to verify backend builds. Check Render environment values in its service dashboard and test MTN payments only with sandbox credentials and an eligible sandbox test account.

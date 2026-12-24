@@ -3,12 +3,19 @@ package com.bads.service;
 import com.bads.model.Payment;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,7 +25,10 @@ import org.springframework.web.client.RestClientException;
 
 @Service
 public class MtnMomoSandboxClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MtnMomoSandboxClient.class);
     private static final String TOKEN_CACHE_KEY = "bads:momo:sandbox:access-token";
+    private static final long REDIS_RETRY_DELAY_MILLIS = 10_000;
+    private static final long REDIS_TOKEN_LOCAL_CACHE_SECONDS = 30;
 
     private final RestClient restClient;
     private final StringRedisTemplate redis;
@@ -29,11 +39,16 @@ public class MtnMomoSandboxClient {
     private final String apiUser;
     private final String apiKey;
     private final String callbackUrl;
+    private final boolean redisEnabled;
+    private final Cache<String, CachedAccessToken> localTokens =
+        Caffeine.newBuilder().maximumSize(1).build();
+    private long redisRetryAfterMillis;
 
     public MtnMomoSandboxClient(
         RestClient.Builder restClientBuilder,
         StringRedisTemplate redis,
         ObjectMapper objectMapper,
+        @Value("${app.redis.enabled:true}") boolean redisEnabled,
         @Value("${app.momo.environment}") String environment,
         @Value("${app.momo.base-url}") String baseUrl,
         @Value("${app.momo.subscription-key}") String subscriptionKey,
@@ -44,6 +59,7 @@ public class MtnMomoSandboxClient {
         this.restClient = restClientBuilder.baseUrl(baseUrl).build();
         this.redis = redis;
         this.objectMapper = objectMapper;
+        this.redisEnabled = redisEnabled;
         this.environment = environment;
         this.baseUrl = baseUrl;
         this.subscriptionKey = subscriptionKey;
@@ -114,9 +130,35 @@ public class MtnMomoSandboxClient {
         }
     }
 
-    private String accessToken() {
-        String cachedToken = redis.opsForValue().get(TOKEN_CACHE_KEY);
-        if (!blank(cachedToken)) return cachedToken;
+    private synchronized String accessToken() {
+        Instant now = Instant.now();
+        CachedAccessToken localToken = localTokens.getIfPresent(TOKEN_CACHE_KEY);
+        if (localToken != null && localToken.expiresAt().isAfter(now)) {
+            if (redisEnabled && redisRetryAfterMillis > 0 && !redisCoolingDown()) {
+                cacheTokenInRedis(localToken);
+            }
+            return localToken.value();
+        }
+        localTokens.invalidate(TOKEN_CACHE_KEY);
+
+        if (redisEnabled && !redisCoolingDown()) {
+            try {
+                String redisToken = redis.opsForValue().get(TOKEN_CACHE_KEY);
+                if (!blank(redisToken)) {
+                    Long ttlSeconds = redis.getExpire(TOKEN_CACHE_KEY, TimeUnit.SECONDS);
+                    if (ttlSeconds != null && ttlSeconds > 1) {
+                        long localTtl = Math.min(REDIS_TOKEN_LOCAL_CACHE_SECONDS, ttlSeconds - 1);
+                        localTokens.put(TOKEN_CACHE_KEY, new CachedAccessToken(
+                            redisToken,
+                            now.plusSeconds(localTtl)
+                        ));
+                    }
+                    return redisToken;
+                }
+            } catch (DataAccessException exception) {
+                markRedisUnavailable(exception);
+            }
+        }
 
         String credentials = Base64.getEncoder()
             .encodeToString((apiUser + ":" + apiKey).getBytes(StandardCharsets.UTF_8));
@@ -132,11 +174,41 @@ public class MtnMomoSandboxClient {
             }
             String token = tokenResponse.path("access_token").asText();
             long lifetimeSeconds = tokenResponse.path("expires_in").asLong(3600);
-            redis.opsForValue().set(TOKEN_CACHE_KEY, token, Duration.ofSeconds(Math.max(60, lifetimeSeconds - 60)));
+            CachedAccessToken newToken = new CachedAccessToken(
+                token,
+                Instant.now().plusSeconds(Math.max(1, lifetimeSeconds - 60))
+            );
+            localTokens.put(TOKEN_CACHE_KEY, newToken);
+            cacheTokenInRedis(newToken);
             return token;
         } catch (RestClientException exception) {
             throw new MomoSandboxException("Could not authenticate with the MTN MoMo sandbox.", exception);
         }
+    }
+
+    private void cacheTokenInRedis(CachedAccessToken token) {
+        if (!redisEnabled || redisCoolingDown()) return;
+        Duration ttl = Duration.between(Instant.now(), token.expiresAt());
+        if (ttl.isZero() || ttl.isNegative()) return;
+        try {
+            redis.opsForValue().set(TOKEN_CACHE_KEY, token.value(), ttl);
+            if (redisRetryAfterMillis > 0) LOGGER.info("Redis token cache recovered.");
+            redisRetryAfterMillis = 0;
+        } catch (DataAccessException exception) {
+            markRedisUnavailable(exception);
+        }
+    }
+
+    private boolean redisCoolingDown() {
+        return System.currentTimeMillis() < redisRetryAfterMillis;
+    }
+
+    private void markRedisUnavailable(DataAccessException exception) {
+        redisRetryAfterMillis = System.currentTimeMillis() + REDIS_RETRY_DELAY_MILLIS;
+        LOGGER.warn(
+            "Redis token cache unavailable; using the Caffeine fallback and retrying shortly ({}).",
+            exception.getClass().getSimpleName()
+        );
     }
 
     private String normalizeMtnNumber(String phone) {
@@ -149,4 +221,6 @@ public class MtnMomoSandboxClient {
     }
 
     public record ProviderStatus(String status, String transactionId) {}
+
+    private record CachedAccessToken(String value, Instant expiresAt) {}
 }

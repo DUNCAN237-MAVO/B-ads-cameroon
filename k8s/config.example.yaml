@@ -16,7 +16,7 @@ stringData:
   spring-datasource-url: "jdbc:postgresql://REPLACE_HOST:5432/bads_cameroon?sslmode=require"
   spring-datasource-username: "REPLACE_USERNAME"
   spring-datasource-password: "REPLACE_WITH_SECRET"
-  redis-url: "rediss://REPLACE_USER:REPLACE_PASSWORD@REPLACE_HOST:6379"
+  redis-url: "REPLACE_WITH_RENDER_INTERNAL_URL"
   jwt-secret: "REPLACE_WITH_RANDOM_SECRET_AT_LEAST_32_BYTES"
   momo-subscription-key: "REPLACE_WITH_SANDBOX_KEY"
   momo-api-user: "REPLACE_WITH_SANDBOX_USER"

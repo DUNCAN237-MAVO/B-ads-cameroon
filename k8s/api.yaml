@@ -37,11 +37,19 @@ spec:
                 secretKeyRef:
                   name: b-ads-runtime
                   key: spring-datasource-password
+            - name: REDIS_ENABLED
+              value: "true"
             - name: REDIS_URL
               valueFrom:
                 secretKeyRef:
                   name: b-ads-runtime
                   key: redis-url
+            - name: REDIS_CONNECT_TIMEOUT
+              value: 2s
+            - name: REDIS_TIMEOUT
+              value: 2s
+            - name: SPRING_CACHE_TYPE
+              value: redis
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
