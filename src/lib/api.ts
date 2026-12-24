@@ -319,10 +319,10 @@ export async function apiCreateMomoPayment(
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({
-      campaign_id: input.campaignId,
+      campaignId: input.campaignId,
       amount: input.amount,
-      phone_number: input.phoneNumber,
-      idempotency_key: input.idempotencyKey,
+      phoneNumber: input.phoneNumber,
+      idempotencyKey: input.idempotencyKey,
     }),
   });
   return parseSandboxPayment(value);
@@ -378,10 +378,10 @@ export async function apiCreatePurchasePayment(
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({
-      purchase_type: input.purchaseType,
-      phone_number: input.phoneNumber,
-      idempotency_key: input.idempotencyKey,
-      ...(input.adId ? { ad_id: input.adId } : {}),
+      purchaseType: input.purchaseType,
+      phoneNumber: input.phoneNumber,
+      idempotencyKey: input.idempotencyKey,
+      ...(input.adId ? { adId: input.adId } : {}),
     }),
   });
   return parseSandboxPayment(value);
