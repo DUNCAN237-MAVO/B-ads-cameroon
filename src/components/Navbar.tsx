@@ -57,7 +57,7 @@ export default function Navbar() {
             <Link
               key={href}
               href={href}
-              prefetch={href !== "/editor"}
+              prefetch={false}
               className={`rounded-full px-3 py-2 text-sm transition-colors ${
                 pathname === href ? "text-[#f0d48a]" : "text-[#c2c0b9] hover:text-white"
               }`}
@@ -88,7 +88,7 @@ export default function Navbar() {
               <Link
                 key={href}
                 href={href}
-                prefetch={href !== "/editor"}
+                prefetch={false}
                 onClick={() => setMenuOpen(false)}
                 className={`border-b border-white/[0.07] py-3 text-sm ${
                   pathname === href ? "text-[#f0d48a]" : "text-[#e7e5df]"

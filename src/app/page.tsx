@@ -176,10 +176,10 @@ export default function HomePage() {
             <Link href="/editor" prefetch={false} className="purple-button">
               Create a video ad <span aria-hidden="true">→</span>
             </Link>
-            <Link href="/create-ad" className="gold-button">
+            <Link href="/create-ad" prefetch={false} className="gold-button">
               Promote your business
             </Link>
-            <Link href="/feed" className="outline-button">
+            <Link href="/feed" prefetch={false} className="outline-button">
               Explore the feed
             </Link>
             <InstallAppButton className="outline-button" />
@@ -238,8 +238,8 @@ export default function HomePage() {
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#a4a198]">Choose a Cameroon-ready template, add your photos and offer, then export a social-ready video. Your free export includes a B-ADS watermark.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/editor" prefetch={false} className="purple-button">Open the editor</Link>
-              <Link href="/templates" className="outline-button">Browse 12 templates</Link>
-              <Link href="/pricing" className="outline-button">See plans</Link>
+              <Link href="/templates" prefetch={false} className="outline-button">Browse 12 templates</Link>
+              <Link href="/pricing" prefetch={false} className="outline-button">See plans</Link>
             </div>
           </div>
           <div className="relative mx-auto flex aspect-[9/12] w-full max-w-[240px] items-end overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_60%_20%,rgba(197,163,255,0.65),transparent_35%),linear-gradient(155deg,#292034,#111114_65%)] p-5 shadow-[0_30px_90px_rgba(169,121,238,0.18)]">
@@ -258,7 +258,7 @@ export default function HomePage() {
           </div>
           <div className="mt-4 flex flex-wrap gap-3 sm:mt-0">
             <InstallAppButton className="gold-button" />
-            <Link href="/download" className="outline-button">Android install guide</Link>
+            <Link href="/download" prefetch={false} className="outline-button">Android install guide</Link>
           </div>
         </div>
       </section>
@@ -285,7 +285,7 @@ export default function HomePage() {
             <h2 className="text-xl font-semibold">Your next customer is out there.</h2>
             <p className="mt-2 text-sm text-[#a4a198]">Put your business where Cameroon is looking.</p>
           </div>
-          <Link href="/create-ad" className="gold-button shrink-0">Create your first ad</Link>
+          <Link href="/create-ad" prefetch={false} className="gold-button shrink-0">Create your first ad</Link>
         </div>
       </section>
     </>
